@@ -84,34 +84,17 @@ The side-by-side comparison shows exactly what changes between a network that wo
 
 ## 🏗️ Network Topology
 
-```
-                    ┌─────────────────┐
-                    │    R1-EDGE      │
-                    │  Cisco 2911     │
-                    │  Router-on-Stick│
-                    └───────┬─────────┘
-                            │ Gig0/0 (802.1Q Trunks)
-                            │  .10 → VLAN 10 (Mgmt)
-                            │  .20 → VLAN 20 (Users)
-                            │  .30 → VLAN 30 (Servers)
-                    ┌───────┴─────────┐
-                    │   SW-CORE1      │
-                    │  Cisco 3560     │
-                    │  L3 Core Switch │
-                    ├────────┬────────┤
-                    │        │        │
-              Fa0/1 │        │ Fa0/2  │
-          ┌─────────┴──┐  ┌──┴────────┐
-          │ SW-ACCESS1  │  │ SW-ACCESS2│
-          │ Cisco 2960  │  │ Cisco 2960│
-          │ VLAN 20     │  │ VLAN 30   │
-          ├─────────────┤  ├───────────┤
-          │ Fa0/2: PC1  │  │ Fa0/2:DHCP│
-          │ Fa0/3: PC2  │  │ Fa0/3:WEB │
-          │ Fa0/4: PC3  │  │           │
-          │ Fa0/5-24: ⛔│  │ Fa0/4-24:⛔│
-          └─────────────┘  └───────────┘
-```
+### Vulnerable Network — Default Configuration (No Protections)
+
+The starting state: VLAN segmentation is in place, but every switch is running default security settings. No port security, no DHCP snooping, no ARP inspection, DTP active, CDP broadcasting, unused ports wide open.
+
+![Vulnerable Network Topology](screenshots/topology-vulnerable.png)
+
+### Hardened Network — All 6 Defenses Applied
+
+The same topology after hardening. Each annotation shows the specific defense applied to that device. The attacker on Fa0/4 is now contained by port security, DAI, DHCP snooping, DTP disabled, and CDP off.
+
+![Hardened Network Topology](screenshots/topology-hardened.png)
 
 ### IP Addressing
 
