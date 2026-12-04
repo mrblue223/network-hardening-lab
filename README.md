@@ -153,19 +153,65 @@ Each attack has a dedicated write-up in the [`docs/`](docs/) folder with the vul
 
 ---
 
-## 📸 Evidence Screenshots
+## 📸 Evidence — CLI Proof of Each Defense
 
-All screenshots taken from the **hardened** version CLI to prove each defense is active:
+All screenshots taken from **SW-ACCESS1** in the hardened version. A hiring manager can verify every claim without opening Packet Tracer.
 
-| File | Command | What It Proves |
-|------|---------|----------------|
-| `01-dhcp-snooping.png` | `show ip dhcp snooping` | Snooping enabled on VLAN 20, trunk trusted, access ports rate-limited |
-| `02-dai-arp-inspection.png` | `show ip arp inspection vlan 20` | DAI enabled and active on VLAN 20 |
-| `03-port-security.png` | `show port-security interface fa0/4` | Port security enabled, max 2 MACs, violation shutdown |
-| `04-switchport-nonegotiate.png` | `show interfaces fa0/4 switchport` | Negotiation of Trunking: Off — DTP disabled |
-| `05-cdp-disabled.png` | `show cdp interface` | CDP only on Fa0/1 (trunk) — disabled on all access ports |
-| `06-vlan-blackhole.png` | `show vlan brief` | VLAN 999 BLACKHOLE — unused ports Fa0/5-24 assigned and shut down |
-| `07-ping-after-hardening.png` | `ping 192.168.30.20` | 3/4 replies — network works through all hardening |
+---
+
+### Defense 1: DHCP Snooping — `show ip dhcp snooping`
+
+DHCP Snooping enabled on VLAN 20. Trunk port (Fa0/1) trusted. Access ports untrusted with 10 pps rate limit — a DHCP starvation flood gets throttled and the attacker's port shuts down.
+
+![DHCP Snooping](screenshots/01-dhcp-snooping.png)
+
+---
+
+### Defense 2: Dynamic ARP Inspection — `show ip arp inspection vlan 20`
+
+DAI enabled and active on VLAN 20. Every ARP packet on access ports is validated against the DHCP snooping binding table. Spoofed ARP replies are dropped and logged — ARP poisoning / MITM is blocked.
+
+![DAI](screenshots/02-dai-arp-inspection.png)
+
+---
+
+### Defense 3: Port Security — `show port-security interface fa0/4`
+
+Port Security enabled with max 2 MAC addresses per port, sticky MAC learning, and violation mode set to **Shutdown**. If an attacker floods fake MACs (CAM table overflow), the port is immediately disabled.
+
+![Port Security](screenshots/03-port-security.png)
+
+---
+
+### Defense 4: DTP Disabled — `show interfaces fa0/4 switchport`
+
+Administrative Mode: **static access**. Negotiation of Trunking: **Off**. The port will never respond to DTP negotiation frames — VLAN hopping via trunk negotiation is impossible.
+
+![Nonegotiate](screenshots/04-switchport-nonegotiate.png)
+
+---
+
+### Defense 5: CDP Disabled on Access Ports — `show cdp interface`
+
+CDP only active on Fa0/1 (trunk uplink to core switch). All access ports (Fa0/2-24) have CDP disabled — an attacker plugged into a user port sees zero infrastructure information. No hostnames, no IOS versions, no management IPs.
+
+![CDP Disabled](screenshots/05-cdp-disabled.png)
+
+---
+
+### Defense 6: VLAN 999 BLACKHOLE + BPDU Guard — `show vlan brief`
+
+All unused ports (Fa0/5-24) assigned to VLAN 999 (BLACKHOLE) and administratively shut down. Active ports have BPDU Guard + PortFast — any rogue switch or STP attack tool triggers an immediate port shutdown. Root Guard on trunk uplinks prevents topology hijacking.
+
+![VLAN Blackhole](screenshots/06-vlan-blackhole.png)
+
+---
+
+### ✅ Post-Hardening Connectivity Test — `ping 192.168.30.20`
+
+After all 6 defenses are applied, PC1 (VLAN 20, 192.168.20.x) successfully pings WEB-SRV (VLAN 30, 192.168.30.20) — 3/4 replies. The network is **fully functional** with all hardening active. Security did not break connectivity.
+
+![Ping Proof](screenshots/07-ping-after-hardening.png)
 
 ---
 
