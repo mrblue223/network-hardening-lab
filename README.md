@@ -45,27 +45,32 @@ Each defense is implemented using **real Cisco IOS commands** on real switch mod
 
 ---
 
-## ⚠️ Risk Register — Vulnerable Network
+## ⚠️ Risk Assessment
 
-The table below documents every open risk in `vulnerable-network.pkt` — the default-configured version of this lab. Each risk maps to a specific attack, its business impact, likelihood on an unhardened network, and the defense applied in the hardened version.
+> **Full risk register with MITRE ATT&CK mapping, CIS benchmarks, NIST SP 800-53 controls, and compliance mapping:** [`docs/RISK-REGISTER.md`](docs/RISK-REGISTER.md)
 
-| Risk ID | Threat | Attack Vector | Business Impact | Likelihood | Severity | MITRE ATT&CK | Defense Applied |
-|---------|--------|---------------|-----------------|------------|----------|---------------|-----------------|
-| R-001 | **DHCP Pool Exhaustion** | DHCP Starvation (spoofed MAC flood) | Denial of service — new devices cannot obtain IP addresses; employee onboarding and guest access fail | **High** — single tool, no auth needed | **High** | — | DHCP Snooping with rate limiting (10 pps) |
-| R-002 | **Rogue DHCP Server** | Follows DHCP Starvation | Attacker-controlled gateway — all traffic routed through attacker; credential theft, DNS hijacking | **High** — natural follow-up to R-001 | **Critical** | — | DHCP Snooping (untrusted ports block server responses) |
-| R-003 | **Traffic Interception (MITM)** | ARP Cache Poisoning | Credential theft, session hijacking, data exfiltration — attacker sees all traffic between victim and gateway | **High** — tools widely available (ettercap, bettercap) | **Critical** | T1557.002 | Dynamic ARP Inspection (DAI) validating against snooping binding table |
-| R-004 | **Network Eavesdropping** | MAC Flooding (CAM table overflow) | Switch degrades to hub mode — all unicast traffic broadcast to all ports; passive credential capture | **High** — `macof` floods 155K MACs/min | **High** | T1557 | Port Security (max 2 MACs, sticky learning, violation shutdown) |
-| R-005 | **VLAN Segmentation Bypass** | VLAN Hopping via DTP negotiation | Attacker reaches server VLAN, management VLAN — accesses databases, admin interfaces, backups | **High** — DTP enabled by default on all Cisco ports | **Critical** | T1599.001 | `switchport nonegotiate` + static access mode + VLAN 999 BLACKHOLE on unused ports |
-| R-006 | **Infrastructure Reconnaissance** | CDP Passive Capture | Attacker learns every device hostname, model, IOS version, management IP, native VLAN — zero detection risk | **Very High** — completely passive, requires only Wireshark | **Medium** | T1018 | CDP disabled on all access ports (enabled only on trunk uplinks) |
-| R-007 | **Topology Hijack** | STP Root Bridge Takeover | Attacker becomes root bridge — reroutes all Layer 2 traffic through attacker; MITM at infrastructure level + 30-50s network outage during reconvergence | **Medium** — requires BPDU crafting knowledge | **Critical** | T1557 | BPDU Guard + PortFast on access ports, Root Guard on trunk uplinks |
-| R-008 | **Unauthorized Physical Access** | Unused port exploitation | Attacker plugs into any open wall jack → instant network access with full VLAN membership | **Very High** — physical ports in offices, conference rooms, lobbies | **High** | — | Unused ports assigned to VLAN 999 (BLACKHOLE) and administratively shut down |
+The assessment identified **8 risks** in the vulnerable network — all stemming from default Cisco IOS configurations:
 
-**Risk Rating Summary:**
-- 🔴 **Critical:** 3 risks (R-002, R-003, R-005, R-007) — data breach or full network compromise
-- 🟠 **High:** 4 risks (R-001, R-004, R-008) — denial of service or unauthorized access
-- 🟡 **Medium:** 1 risk (R-006) — information disclosure enabling further attacks
+| Risk ID | Threat | Rating | MITRE | Defense |
+|---------|--------|--------|-------|---------|
+| R-001 | DHCP Pool Exhaustion | 🟠 **High** | — | DHCP Snooping |
+| R-002 | Rogue DHCP Server | 🔴 **Critical** | — | DHCP Snooping |
+| R-003 | ARP Poisoning / MITM | 🔴 **Critical** | T1557.002 | Dynamic ARP Inspection |
+| R-004 | MAC Flood / Eavesdropping | 🟠 **High** | T1557 | Port Security |
+| R-005 | VLAN Segmentation Bypass | 🔴 **Critical** | T1599.001 | Nonegotiate + Static Access |
+| R-006 | Infrastructure Recon (CDP) | 🟡 **Medium** | T1018 | CDP Off on Access Ports |
+| R-007 | STP Topology Hijack | 🔴 **Critical** | T1557 | BPDU Guard + Root Guard |
+| R-008 | Unused Port Exploitation | 🟠 **High** | — | VLAN 999 BLACKHOLE |
 
-**After hardening:** All 8 risks mitigated to **Low** or **Accepted** residual risk. See [evidence screenshots](#-evidence-screenshots) for CLI proof of each defense.
+```
+BEFORE:  ████████████████████████████████████████  8 open risks (4 Critical)
+AFTER:   ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  0 open risks
+
+Risk reduction: 100% — All 8 risks remediated via switch configuration
+Downtime required: 0 — All changes applied live
+```
+
+The full register includes per-risk business impact, likelihood and severity ratings, CIS Cisco IOS Benchmark control IDs, NIST SP 800-53 mappings, and remediation verification with CLI proof links.
 
 ---
 
@@ -269,6 +274,7 @@ network-hardening-lab/
 ├── vulnerable-network.pkt        ← Open this first
 ├── hardened-network.pkt           ← Then compare
 ├── docs/
+│   ├── RISK-REGISTER.md           ← GRC risk register with compliance mapping
 │   ├── ATTACK-SCENARIOS.md        ← Full attack chain walkthrough
 │   ├── 01-dhcp-starvation.md      ← Individual attack & defense write-ups
 │   ├── 02-arp-spoofing.md
