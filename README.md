@@ -324,14 +324,144 @@ network-hardening-lab/
 
 ---
 
+## 🛡️ Defense-in-Depth Roadmap (Phase 2)
+
+This lab covers the **Layer 2 data plane** — the most common and most exploitable gap in SMB networks. A production deployment would layer additional controls on top. These are the next defenses to implement, with IOS commands ready to apply:
+
+### Management Plane Hardening
+
+The vulnerable configs use **Telnet** (cleartext) and **HTTP** for switch management. An attacker who captures management traffic (via any of the MITM attacks above) gets admin credentials in plaintext.
+
+```
+! SSH-only management access
+hostname SW-ACCESS1
+ip domain-name lab.local
+crypto key generate rsa modulus 2048
+ip ssh version 2
+line vty 0 15
+ transport input ssh
+ login local
+ exec-timeout 5 0
+username admin privilege 15 secret <strong-password>
+
+! Disable insecure management protocols
+no ip http server
+no ip http secure-server
+service password-encryption
+enable secret <strong-password>
+
+! Login brute-force protection
+login block-for 120 attempts 3 within 60
+
+! Legal banner (CIS requirement)
+banner motd ^
+*****************************************
+*  AUTHORIZED ACCESS ONLY               *
+*  All activity is monitored and logged  *
+*****************************************
+^
+```
+
+**Maps to:** CIS IOS 1.1.x (Management Plane) · NIST IA-2, AC-17
+
+### 802.1X Port-Based Authentication (NAC)
+
+Port Security limits **how many** devices connect. 802.1X controls **who** connects — requiring identity verification before the port even activates. This is the industry standard for zero-trust network access.
+
+```
+! Enable AAA for 802.1X
+aaa new-model
+aaa authentication dot1x default group radius
+dot1x system-auth-control
+
+! RADIUS server
+radius-server host 192.168.30.10 key <shared-secret>
+
+! Access port with 802.1X
+interface fa0/4
+ authentication port-control auto
+ dot1x pae authenticator
+ authentication violation restrict
+```
+
+**Maps to:** CIS IOS 2.5.x · NIST IA-2, AC-3 · MITRE T1557 (prevention)
+
+### Storm Control
+
+A broadcast storm (from a loop or MAC flood) can saturate a VLAN and bring down all hosts. Storm control rate-limits broadcast/multicast/unicast traffic per port.
+
+```
+interface range fa0/2-4
+ storm-control broadcast level 20
+ storm-control multicast level 20
+ storm-control action shutdown
+```
+
+**Maps to:** CIS IOS 2.1.4 · NIST SC-5 (DoS Protection)
+
+### IP Source Guard
+
+DAI validates ARP packets. IP Source Guard goes further — it validates **all IP traffic** against the DHCP Snooping binding table, blocking spoofed source IPs at the port level.
+
+```
+interface range fa0/2-4
+ ip verify source
+```
+
+**Maps to:** NIST SC-7, AC-4 · Requires DHCP Snooping enabled
+
+### Logging & Monitoring
+
+Prevention without detection is incomplete. These commands send security events to a central syslog server for SIEM integration.
+
+```
+! Syslog to central server
+logging host 192.168.30.20
+logging trap informational
+logging source-interface vlan 10
+
+! SNMP traps for security events
+snmp-server community <string> RO
+snmp-server enable traps port-security
+snmp-server enable traps snmp linkdown linkup
+snmp-server host 192.168.30.20 version 2c <string>
+
+! Auto-recover err-disabled ports (with delay)
+errdisable recovery cause psecure-violation
+errdisable recovery cause bpduguard
+errdisable recovery interval 300
+```
+
+**Maps to:** NIST SI-4 (System Monitoring), AU-3 · CIS IOS 3.x (Logging)
+
+### Private VLANs (Micro-Segmentation)
+
+Standard VLANs allow all hosts within the same VLAN to communicate freely. Private VLANs restrict host-to-host traffic within a VLAN — a server in VLAN 30 can reach the gateway but not other servers, limiting lateral movement after compromise.
+
+```
+vlan 301
+ private-vlan isolated
+vlan 30
+ private-vlan primary
+ private-vlan association 301
+```
+
+**Maps to:** NIST AC-4, SC-7 · MITRE T1557 (lateral movement prevention)
+
+> **Why these aren't in the lab yet:** Some features have limited Packet Tracer support (802.1X, Private VLANs). Others (syslog, SNMP) need a receiving server to demonstrate fully. The 6 defenses implemented in this lab cover the **most critical and most commonly tested** Layer 2 controls — the ones that stop the attack chain before any of these Phase 2 controls are needed.
+
+---
+
 ## 🎯 Skills Demonstrated
 
 - **Risk assessment** — identifying Layer 2 threats and mapping them to business impact
+- **GRC reporting** — professional PDF assessment reports with executive summaries, compliance mapping, and remediation validation
+- **Compliance frameworks** — CIS Cisco IOS 15 Benchmark, NIST SP 800-53, MITRE ATT&CK mapping
 - **VLAN segmentation** — inter-VLAN routing with 802.1Q router-on-a-stick architecture
 - **DHCP infrastructure** — server configuration, relay (`ip helper-address`), and snooping
 - **Switch hardening** — 6 Cisco IOS security features configured via CLI (not GUI)
 - **Defense validation** — CLI verification commands proving each control is active
-- **Security documentation** — risk register, attack write-ups, before/after methodology
+- **Security documentation** — risk register, attack scenarios, hardening checklist, before/after methodology
 - **Network architecture** — topology design with management, user, and server VLAN separation
 
 ---
