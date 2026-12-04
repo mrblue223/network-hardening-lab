@@ -1,0 +1,31 @@
+! =============================================
+! SW-CORE1 — Cisco 3560-24PS
+! Role: L3 Core / Distribution Switch
+! Version: VULNERABLE (no hardening applied)
+! =============================================
+
+hostname SW-CORE1
+
+vlan 10
+ name Management
+vlan 20
+ name Users
+vlan 30
+ name Servers
+
+interface GigabitEthernet0/1
+ switchport mode trunk
+ switchport trunk encapsulation dot1q
+
+interface FastEthernet0/1
+ switchport mode trunk
+ switchport trunk encapsulation dot1q
+
+interface FastEthernet0/2
+ switchport mode trunk
+ switchport trunk encapsulation dot1q
+
+! ⚠️ NO DHCP Snooping configured
+! ⚠️ NO Dynamic ARP Inspection configured
+! ⚠️ CDP enabled on ALL ports (default)
+! ⚠️ No trunk VLAN filtering (all VLANs allowed)

@@ -80,6 +80,10 @@ This lab contains **two versions** of the same enterprise network:
 
 The side-by-side comparison shows exactly what changes between a network that would fail a security audit and one that passes — using **real Cisco IOS commands** you can inspect on the switches themselves.
 
+All device configurations are available in the [`configs/`](configs/) folder for both versions:
+- [`configs/vulnerable/`](configs/vulnerable/) — default state with no protections
+- [`configs/hardened/`](configs/hardened/) — all 6 defenses applied with inline comments
+
 ---
 
 ## 🏗️ Network Topology
@@ -95,6 +99,51 @@ The starting state: VLAN segmentation is in place, but every switch is running d
 The same topology after hardening. Each annotation shows the specific defense applied to that device. The attacker on Fa0/4 is now contained by port security, DAI, DHCP snooping, DTP disabled, and CDP off.
 
 ![Hardened Network Topology](screenshots/topology-hardened.png)
+
+---
+
+## 🔴 Attacker's Perspective — What Happens on the Vulnerable Network
+
+An attacker with **nothing but a laptop running Kali Linux** plugged into a single open port can fully compromise this network in under 5 minutes. No credentials needed. No exploits. Just default switch configurations.
+
+> Full attack chain walkthrough with ASCII diagrams: [`docs/ATTACK-SCENARIOS.md`](docs/ATTACK-SCENARIOS.md)
+
+### Attack Chain Summary
+
+```
+ PHASE 1 (0:30)          PHASE 2 (1:00)          PHASE 3 (2:00)
+ ┌─────────────┐         ┌─────────────┐         ┌──────────────┐
+ │ CDP Recon   │────────►│ VLAN Hop    │────────►│ ARP Poison   │
+ │ (passive)   │         │ via DTP     │         │ (MITM)       │
+ │             │         │             │         │              │
+ │ Learn every │         │ Access ALL  │         │ Intercept    │
+ │ switch, IOS │         │ VLANs       │         │ all traffic  │
+ │ version, IP │         │ (mgmt+srv)  │         │ steal creds  │
+ └─────────────┘         └─────────────┘         └──────────────┘
+
+ PHASE 4 (3:00)          PHASE 5 (4:00)          PHASE 6 (5:00)
+ ┌─────────────┐         ┌─────────────┐         ┌──────────────┐
+ │ DHCP Starve │────────►│ MAC Flood   │────────►│ STP Takeover │
+ │ + Rogue DHCP│         │ (CAM overflow│         │ (Root Bridge)│
+ │             │         │             │         │              │
+ │ DoS + force │         │ Switch = hub│         │ Control L2   │
+ │ traffic thru│         │ sniff all   │         │ topology     │
+ │ attacker    │         │ unicast     │         │              │
+ └─────────────┘         └─────────────┘         └──────────────┘
+```
+
+| Phase | Attack | Time | Skill Level | Impact | After Hardening |
+|-------|--------|------|-------------|--------|-----------------|
+| 1 | CDP Recon | 30 sec | None (passive) | Full infrastructure map | ✅ Blocked — CDP off on access ports |
+| 2 | VLAN Hopping | 30 sec | Low | Access to all VLANs | ✅ Blocked — `nonegotiate` + static access |
+| 3 | ARP Poisoning | 60 sec | Low | Credential theft (MITM) | ✅ Blocked — DAI validates ARP |
+| 4 | DHCP Starvation | 60 sec | Low | Denial of service | ✅ Blocked — Snooping rate limit |
+| 5 | MAC Flooding | 60 sec | Low | Passive eavesdropping | ✅ Blocked — Port security (max 2 MACs) |
+| 6 | STP Takeover | 60 sec | Medium | Topology hijack | ✅ Blocked — BPDU Guard + Root Guard |
+
+**All 6 attacks succeed on the vulnerable version. All 6 fail on the hardened version. The difference is switch configuration.**
+
+---
 
 ### IP Addressing
 
@@ -220,23 +269,34 @@ network-hardening-lab/
 ├── vulnerable-network.pkt        ← Open this first
 ├── hardened-network.pkt           ← Then compare
 ├── docs/
-│   ├── 01-dhcp-starvation.md      ← Attack & defense write-ups
+│   ├── ATTACK-SCENARIOS.md        ← Full attack chain walkthrough
+│   ├── 01-dhcp-starvation.md      ← Individual attack & defense write-ups
 │   ├── 02-arp-spoofing.md
 │   ├── 03-mac-flooding.md
 │   ├── 04-vlan-hopping.md
 │   ├── 05-cdp-recon.md
 │   └── 06-stp-manipulation.md
-├── screenshots/
-│   ├── 01-dhcp-snooping.png       ← CLI proof screenshots
-│   ├── 02-dai-arp-inspection.png
-│   ├── 03-port-security.png
-│   ├── 04-switchport-nonegotiate.png
-│   ├── 05-cdp-disabled.png
-│   ├── 06-vlan-blackhole.png
-│   └── 07-ping-after-hardening.png
-└── configs/                       ← (Optional) exported configs
-    ├── vulnerable/
-    └── hardened/
+├── configs/
+│   ├── vulnerable/                ← Default configs (no security)
+│   │   ├── R1-EDGE.txt
+│   │   ├── SW-CORE1.txt
+│   │   ├── SW-ACCESS1.txt
+│   │   └── SW-ACCESS2.txt
+│   └── hardened/                  ← Hardened configs (all 6 defenses)
+│       ├── R1-EDGE.txt
+│       ├── SW-CORE1.txt
+│       ├── SW-ACCESS1.txt
+│       └── SW-ACCESS2.txt
+└── screenshots/
+    ├── topology-vulnerable.png    ← Network diagrams
+    ├── topology-hardened.png
+    ├── 01-dhcp-snooping.png       ← CLI proof screenshots
+    ├── 02-dai-arp-inspection.png
+    ├── 03-port-security.png
+    ├── 04-switchport-nonegotiate.png
+    ├── 05-cdp-disabled.png
+    ├── 06-vlan-blackhole.png
+    └── 07-ping-after-hardening.png
 ```
 
 ---

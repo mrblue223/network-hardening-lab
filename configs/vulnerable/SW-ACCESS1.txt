@@ -1,0 +1,38 @@
+! =============================================
+! SW-ACCESS1 — Cisco 2960-24TT
+! Role: Access Layer Switch — User VLAN 20
+! Version: VULNERABLE (no hardening applied)
+! =============================================
+
+hostname SW-ACCESS1
+
+vlan 10
+ name Management
+vlan 20
+ name Users
+vlan 30
+ name Servers
+
+interface FastEthernet0/1
+ switchport mode trunk
+
+interface FastEthernet0/2
+ switchport mode access
+ switchport access vlan 20
+
+interface FastEthernet0/3
+ switchport mode access
+ switchport access vlan 20
+
+interface FastEthernet0/4
+ switchport mode access
+ switchport access vlan 20
+
+! ⚠️ Fa0/5-24: DEFAULT STATE — VLAN 1, no shutdown, no security
+! ⚠️ Anyone can plug into an unused port and get network access
+! ⚠️ NO port security — unlimited MACs per port
+! ⚠️ NO DHCP snooping — rogue DHCP servers allowed
+! ⚠️ NO DAI — ARP spoofing/MITM wide open
+! ⚠️ DTP enabled (dynamic auto) — VLAN hopping possible
+! ⚠️ CDP broadcasting on every port — full infrastructure recon
+! ⚠️ NO BPDU Guard — rogue switches can hijack STP topology

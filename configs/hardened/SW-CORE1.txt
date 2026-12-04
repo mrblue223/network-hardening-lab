@@ -1,0 +1,44 @@
+! =============================================
+! SW-CORE1 — Cisco 3560-24PS
+! Role: L3 Core / Distribution Switch
+! Version: HARDENED
+! =============================================
+
+hostname SW-CORE1
+
+vlan 10
+ name Management
+vlan 20
+ name Users
+vlan 30
+ name Servers
+vlan 999
+ name BLACKHOLE
+
+! --- DHCP Snooping (Global) ---
+ip dhcp snooping
+ip dhcp snooping vlan 20,30
+
+! --- Dynamic ARP Inspection (Global) ---
+ip arp inspection vlan 20,30
+
+! --- Trunk to R1-EDGE ---
+interface GigabitEthernet0/1
+ switchport mode trunk
+ switchport trunk encapsulation dot1q
+ ip dhcp snooping trust
+ ip arp inspection trust
+
+! --- Trunk to SW-ACCESS1 ---
+interface FastEthernet0/1
+ switchport mode trunk
+ switchport trunk encapsulation dot1q
+ ip dhcp snooping trust
+ ip arp inspection trust
+
+! --- Trunk to SW-ACCESS2 ---
+interface FastEthernet0/2
+ switchport mode trunk
+ switchport trunk encapsulation dot1q
+ ip dhcp snooping trust
+ ip arp inspection trust

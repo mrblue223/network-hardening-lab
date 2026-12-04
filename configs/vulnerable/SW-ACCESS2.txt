@@ -1,0 +1,29 @@
+! =============================================
+! SW-ACCESS2 — Cisco 2960-24TT
+! Role: Access Layer Switch — Server VLAN 30
+! Version: VULNERABLE (no hardening applied)
+! =============================================
+
+hostname SW-ACCESS2
+
+vlan 10
+ name Management
+vlan 20
+ name Users
+vlan 30
+ name Servers
+
+interface FastEthernet0/1
+ switchport mode trunk
+
+interface FastEthernet0/2
+ switchport mode access
+ switchport access vlan 30
+
+interface FastEthernet0/3
+ switchport mode access
+ switchport access vlan 30
+
+! ⚠️ Fa0/4-24: DEFAULT STATE — VLAN 1, no shutdown, no security
+! ⚠️ Same vulnerabilities as SW-ACCESS1
+! ⚠️ Server VLAN has zero Layer 2 protections

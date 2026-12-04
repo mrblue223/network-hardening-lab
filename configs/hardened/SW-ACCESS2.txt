@@ -1,0 +1,54 @@
+! =============================================
+! SW-ACCESS2 — Cisco 2960-24TT
+! Role: Access Layer Switch — Server VLAN 30
+! Version: HARDENED — All 6 Defenses Applied
+! =============================================
+
+hostname SW-ACCESS2
+
+vlan 10
+ name Management
+vlan 20
+ name Users
+vlan 30
+ name Servers
+vlan 999
+ name BLACKHOLE
+
+! --- DEFENSE 1: DHCP Snooping ---
+ip dhcp snooping
+ip dhcp snooping vlan 30
+
+! --- Trunk Uplink to SW-CORE1 ---
+interface FastEthernet0/1
+ switchport mode trunk
+ ip dhcp snooping trust
+ ip arp inspection trust
+ spanning-tree guard root
+
+! --- Access Ports (Active — VLAN 30) ---
+interface range FastEthernet0/2-3
+ switchport mode access
+ switchport access vlan 30
+ ip dhcp snooping limit rate 10
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security mac-address sticky
+ switchport port-security violation shutdown
+ switchport nonegotiate
+ no cdp enable
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+
+! --- Unused Ports → BLACKHOLE ---
+interface range FastEthernet0/4-24
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ no cdp enable
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ shutdown
+
+! --- DAI (Global) ---
+ip arp inspection vlan 30
