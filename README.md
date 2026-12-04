@@ -72,6 +72,19 @@ Downtime required: 0 — All changes applied live
 
 The full register includes per-risk business impact, likelihood and severity ratings, CIS Cisco IOS Benchmark control IDs, NIST SP 800-53 mappings, and remediation verification with CLI proof links.
 
+### 📄 GRC Assessment Reports (PDF)
+
+Two professional assessment reports document the full lifecycle — finding the risks and verifying the fixes:
+
+| Report | Description |
+|--------|-------------|
+| [**Initial Security Assessment**](reports/L2-SA-2026-001_Initial_Security_Assessment.pdf) | 14-page report: executive summary, 8 detailed findings, attack chain analysis, compliance gaps (0/13 controls passing), prioritized recommendations |
+| [**Remediation Validation Report**](reports/L2-RV-2026-001_Remediation_Validation_Report.pdf) | 10-page report: before/after metrics, per-finding verification with CLI evidence, connectivity testing, compliance status (13/13 passing), residual risk analysis |
+
+### 📋 Reusable Hardening Checklist
+
+> **[Cisco Catalyst Switch — Layer 2 Hardening Checklist](docs/HARDENING-CHECKLIST.md)** — Print-ready, one-page reference with IOS commands, CIS control IDs, NIST mappings, and verification commands for each defense. Includes a copy-paste config template for access ports, trunk ports, and unused ports.
+
 ---
 
 ## 📋 What We Built
@@ -273,9 +286,13 @@ network-hardening-lab/
 ├── LICENSE
 ├── vulnerable-network.pkt        ← Open this first
 ├── hardened-network.pkt           ← Then compare
+├── reports/
+│   ├── L2-SA-2026-001_Initial_Security_Assessment.pdf    ← GRC findings report
+│   └── L2-RV-2026-001_Remediation_Validation_Report.pdf  ← Validation report
 ├── docs/
 │   ├── RISK-REGISTER.md           ← GRC risk register with compliance mapping
 │   ├── ATTACK-SCENARIOS.md        ← Full attack chain walkthrough
+│   ├── HARDENING-CHECKLIST.md     ← Reusable one-page hardening checklist
 │   ├── 01-dhcp-starvation.md      ← Individual attack & defense write-ups
 │   ├── 02-arp-spoofing.md
 │   ├── 03-mac-flooding.md
